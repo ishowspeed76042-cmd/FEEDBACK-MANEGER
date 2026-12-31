@@ -2,21 +2,12 @@ require('dotenv').config();
 const express = require('express');
 const { Telegraf } = require('telegraf');
 
-// ==========================================
-// SIRF YAHAN CHANGE KAR (PRIVATE CONFIG) 👇
-// ==========================================
 const CONFIG = {
-  botToken: process.env.BOT_TOKEN || '9072857415:AAEWLNIfuONd0d_hjvab4-_ZoBenNsBdaOE',
-  admins: ['OFFICALSHOHEBMODS', 'ADITYA_TOP1'], // Sirf internal routing ke liye, user ko kabhi nahi dikhega
+  botToken: '9072857415:AAEWLNIfuONd0d_hjvab4-_ZoBenNsBdaOE',
+  admins: ['OFFICALSHOHEBMODS', 'ADITYA_TOP1'],
   port: Number(process.env.PORT) || 3000,
   adminChatIdsEnv: process.env.ADMIN_CHAT_IDS || ''
 };
-// ==========================================
-
-if (!CONFIG.botToken || CONFIG.botToken === '9072857415:AAEWLNIfuONd0d_hjvab4-_ZoBenNsBdaOE') {
-  console.error('Error: CONFIG.botToken mein apna asli Telegram Bot Token daal.');
-  process.exit(1);
-}
 
 const ADMIN_USERNAMES = CONFIG.admins.map((u) => u.replace(/^@/, '').toLowerCase());
 
@@ -27,7 +18,6 @@ const adminChatIds = new Set(
     .filter(Boolean)
 );
 
-// Maps `${adminChatId}:${forwardedMessageId}` -> userChatId
 const relayMap = new Map();
 
 const MESSAGES = {
@@ -39,7 +29,7 @@ const MESSAGES = {
     'MR: तुमचा अभिप्राय किंवा संदेश येथे पाठवा. तो मॉडरेशन टीमकडून तपासला जाईल.',
     'BN: আপনার মতামত বা বার্তা এখানে পাঠান। মডারেটর দল এটি পর্যালোচনা করবে।',
     'TA: உங்கள் கருத்து அல்லது செய்தியை இங்கே அனுப்புங்கள். இது குழுவால் பரிசீலிக்கப்படும்.',
-    'TE: మీ అభిప్రాయం లేదా సందేశాన్ని ఇక్కడ పంపండి. దీనిని టీమ్ పరిశీலிస్తుంది.',
+    'TE: మీ అభిప్రాయం లేదా సందేశాన్ని ఇక్కడ పంపండి. దీనిని టీమ్ పరిశీలిస్తుంది.',
     'KN: ನಿಮ್ಮ ಪ್ರತಿಕ್ರಿಯೆ ಅಥವಾ ಸಂದೇಶವನ್ನು ಇಲ್ಲಿ ಕಳುಹಿಸಿ. ಇದನ್ನು ತಂಡ ಪರಿಶೀಲಿಸುತ್ತದೆ.',
     'ML: നിങ്ങളുടെ അഭിപ്രായമോ സന്ദേശമോ ഇവിടെ അയക്കുക. ടീം ഇത് പരിശോധിക്കും.',
     'GU: તમારો પ્રતિસાદ અથવા સંદેશ અહીં મોકલો. ટીમ દ્વારા તેની સમીક્ષા કરવામાં આવશે.',
@@ -85,48 +75,32 @@ function registerAdminChat(ctx) {
 
 bot.start(async (ctx) => {
   registerAdminChat(ctx);
-
   if (isAdminMessage(ctx)) {
-    await ctx.reply(
-      [
-        'Desk active.',
-        `Chat ID: ${ctx.chat.id}`,
-        MESSAGES.adminHint
-      ].join('\n')
-    );
+    await ctx.reply(['Desk active.', `Chat ID: ${ctx.chat.id}`, MESSAGES.adminHint].join('\n'));
     return;
   }
-
   await ctx.reply(MESSAGES.start);
 });
 
 bot.command('status', async (ctx) => {
   registerAdminChat(ctx);
   if (!isAdminMessage(ctx)) return;
-
-  await ctx.reply(
-    `Registered desks: ${adminChatIds.size}\nTracked relays: ${relayMap.size}`
-  );
+  await ctx.reply(`Registered desks: ${adminChatIds.size}\nTracked relays: ${relayMap.size}`);
 });
 
 bot.on('message', async (ctx) => {
   registerAdminChat(ctx);
-
   if (ctx.chat?.type !== 'private') return;
-
   const sender = ctx.from;
   if (!sender) return;
 
-  // 1. Admin reply -> original user (anonymized)
   if (isAdminMessage(ctx) && ctx.message?.reply_to_message) {
     const key = `${ctx.chat.id}:${ctx.message.reply_to_message.message_id}`;
     const targetUserId = relayMap.get(key);
-
     if (!targetUserId) {
       await ctx.reply('Relay mapping not found for this message.');
       return;
     }
-
     try {
       await bot.telegram.copyMessage(targetUserId, ctx.chat.id, ctx.message.message_id);
       await ctx.reply('Sent.');
@@ -142,7 +116,6 @@ bot.on('message', async (ctx) => {
     return;
   }
 
-  // 2. Normal user message -> route privately to configured desks only
   const userTag = sender.username ? `@${sender.username}` : 'no username';
   const fullName = [sender.first_name, sender.last_name].filter(Boolean).join(' ') || 'User';
   const headerText = [
@@ -152,7 +125,6 @@ bot.on('message', async (ctx) => {
   ].join('\n');
 
   let deliveredCount = 0;
-
   for (const adminChatId of adminChatIds) {
     try {
       await bot.telegram.sendMessage(adminChatId, headerText);
@@ -164,7 +136,6 @@ bot.on('message', async (ctx) => {
     }
   }
 
-  // User ko hamesha clean professional receipt milegi (no leak, no internal error text)
   if (deliveredCount >= 0) {
     await ctx.reply(MESSAGES.received);
   }
@@ -174,10 +145,7 @@ const app = express();
 app.get('/', (_req, res) => {
   res.status(200).json({ status: 'ok', service: 'community-feedback-desk' });
 });
-
-app.listen(CONFIG.port, () => {
-  console.log(`HTTP server listening on port ${CONFIG.port}`);
-});
+app.listen(CONFIG.port, () => console.log(`HTTP server listening on port ${CONFIG.port}`));
 
 bot.launch()
   .then(() => console.log('Community feedback bot started.'))
