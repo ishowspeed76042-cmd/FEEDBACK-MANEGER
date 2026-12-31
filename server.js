@@ -2,11 +2,12 @@ require('dotenv').config();
 const express = require('express');
 const { Telegraf } = require('telegraf');
 
-const BOT_TOKEN = process.env.BOT_TOKEN;
+// YAHAN APNA TELEGRAM BOT TOKEN DAAL 👇
+const BOT_TOKEN = process.env.BOT_TOKEN || 'YOUR_TELEGRAM_BOT_TOKEN_HERE';
 const PORT = process.env.PORT || 3000;
 
-if (!BOT_TOKEN) {
-  console.error('Missing BOT_TOKEN in environment variables.');
+if (!BOT_TOKEN || BOT_TOKEN === 'YOUR_TELEGRAM_BOT_TOKEN_HERE') {
+  console.error('Error: Please replace YOUR_TELEGRAM_BOT_TOKEN_HERE with your actual Bot Token.');
   process.exit(1);
 }
 
