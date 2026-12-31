@@ -63,7 +63,7 @@ bot.start(async (ctx) => {
   }
 
   await ctx.reply(
-    `Namaste! Apna feedback ya message yahan bhejo. Ye directly hamari team (${ADMIN_MENTIONS_TEXT}) tak pahunch jayega.`
+    `Hello! Send your feedback or message here. It will go directly to the admin and the team.`
   );
 });
 
